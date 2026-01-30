@@ -16,8 +16,9 @@ fun main() {
     root.walkTopDown().toList().forEach {
         if (it.isFile) {
             val parts = it.toRelativeString(root).replace('\\', '/').removeSuffix(".txt").split('/').toList()
-            if (!checkSet(CompilationState.stoplist, parts) && !checkSet(CompilationState.domains, parts)) {
-                CompilationState.domains.add(parts.reversed().joinToString("."))
+            val domain = parts.reversed().joinToString(".")
+            if (!checkSet(CompilationState.stoplist, domain) && !checkSet(CompilationState.domains, domain)) {
+                CompilationState.domains.add(domain)
             }
         }
     }
