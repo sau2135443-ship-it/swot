@@ -3,8 +3,12 @@ package swot
 import java.io.File
 
 fun isAcademic(email: String): Boolean {
-    val parts = domainParts(email)
-    return !isStoplisted(parts) && (isUnderTLD(parts) || findSchoolNames(parts).isNotEmpty())
+    val domain = getDomain(email)
+    if (isStoplisted(domain)) return false
+    if (isUnderTLD(domain)) return true
+
+    val parts = domain.split('.').reversed()
+    return findSchoolNames(parts).isNotEmpty()
 }
 
 fun findSchoolNames(emailOrDomain: String): List<String> {
@@ -12,11 +16,19 @@ fun findSchoolNames(emailOrDomain: String): List<String> {
 }
 
 fun isUnderTLD(parts: List<String>): Boolean {
-    return checkSet(Resources.tlds, parts)
+    return isUnderTLD(parts.reversed().joinToString("."))
+}
+
+fun isUnderTLD(domain: String): Boolean {
+    return checkSet(Resources.tlds, domain)
 }
 
 fun isStoplisted(parts: List<String>): Boolean {
-    return checkSet(Resources.stoplist, parts)
+    return isStoplisted(parts.reversed().joinToString("."))
+}
+
+fun isStoplisted(domain: String): Boolean {
+    return checkSet(Resources.stoplist, domain)
 }
 
 private object Resources {
@@ -41,16 +53,21 @@ private fun findSchoolNames(parts: List<String>): List<String> {
     return arrayListOf()
 }
 
-private fun domainParts(emailOrDomain: String): List<String> {
-    return emailOrDomain.trim().lowercase().substringAfter('@').substringAfter("://").substringBefore(':').split('.').reversed()
+private fun getDomain(emailOrDomain: String): String {
+    return emailOrDomain.trim().lowercase().substringAfter('@').substringAfter("://").substringBefore(':')
 }
 
-internal fun checkSet(set: Set<String>, parts: List<String>): Boolean {
-    val subj = StringBuilder()
-    for (part in parts) {
-        subj.insert(0, part)
-        if (set.contains(subj.toString())) return true
-        subj.insert(0 ,'.')
+private fun domainParts(emailOrDomain: String): List<String> {
+    return getDomain(emailOrDomain).split('.').reversed()
+}
+
+internal fun checkSet(set: Set<String>, domain: String): Boolean {
+    var idx = domain.lastIndexOf('.')
+    while (idx >= 0) {
+        val suffix = domain.substring(idx + 1)
+        if (set.contains(suffix)) return true
+        idx = domain.lastIndexOf('.', idx - 1)
     }
+    if (set.contains(domain)) return true
     return false
 }
