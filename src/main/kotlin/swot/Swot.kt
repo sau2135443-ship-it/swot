@@ -3,8 +3,12 @@ package swot
 import java.io.File
 
 fun isAcademic(email: String): Boolean {
-    val parts = domainParts(email)
-    return !isStoplisted(parts) && (isUnderTLD(parts) || findSchoolNames(parts).isNotEmpty())
+    val domain = getDomain(email)
+    if (isStoplisted(domain)) return false
+    if (isUnderTLD(domain)) return true
+
+    val parts = domain.split('.').reversed()
+    return findSchoolNames(parts).isNotEmpty()
 }
 
 fun findSchoolNames(emailOrDomain: String): List<String> {
@@ -15,8 +19,16 @@ fun isUnderTLD(parts: List<String>): Boolean {
     return checkSet(Resources.tlds, parts)
 }
 
+fun isUnderTLD(domain: String): Boolean {
+    return checkSet(Resources.tlds, domain)
+}
+
 fun isStoplisted(parts: List<String>): Boolean {
     return checkSet(Resources.stoplist, parts)
+}
+
+fun isStoplisted(domain: String): Boolean {
+    return checkSet(Resources.stoplist, domain)
 }
 
 private object Resources {
@@ -42,7 +54,11 @@ private fun findSchoolNames(parts: List<String>): List<String> {
 }
 
 private fun domainParts(emailOrDomain: String): List<String> {
-    return emailOrDomain.trim().lowercase().substringAfter('@').substringAfter("://").substringBefore(':').split('.').reversed()
+    return getDomain(emailOrDomain).split('.').reversed()
+}
+
+private fun getDomain(emailOrDomain: String): String {
+    return emailOrDomain.trim().lowercase().substringAfter('@').substringAfter("://").substringBefore(':')
 }
 
 internal fun checkSet(set: Set<String>, parts: List<String>): Boolean {
@@ -53,4 +69,13 @@ internal fun checkSet(set: Set<String>, parts: List<String>): Boolean {
         subj.insert(0 ,'.')
     }
     return false
+}
+
+internal fun checkSet(set: Set<String>, domain: String): Boolean {
+    var nextDot = domain.lastIndexOf('.')
+    while (nextDot >= 0) {
+        if (set.contains(domain.substring(nextDot + 1))) return true
+        nextDot = domain.lastIndexOf('.', nextDot - 1)
+    }
+    return set.contains(domain)
 }
