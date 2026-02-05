@@ -12,20 +12,38 @@ fun findSchoolNames(emailOrDomain: String): List<String> {
 }
 
 fun isUnderTLD(parts: List<String>): Boolean {
-    return checkSet(Resources.tlds, parts)
+    return checkReversed(Resources.tlds, parts)
 }
 
 fun isStoplisted(parts: List<String>): Boolean {
-    return checkSet(Resources.stoplist, parts)
+    return checkReversed(Resources.stoplist, parts)
 }
 
 private object Resources {
-    val tlds = readList("/tlds.txt") ?: error("Cannot find /tlds.txt")
-    val stoplist = readList("/stoplist.txt") ?: error("Cannot find /stoplist.txt")
+    val tlds = readReversedSet("/tlds.txt") ?: error("Cannot find /tlds.txt")
+    val stoplist = readReversedSet("/stoplist.txt") ?: error("Cannot find /stoplist.txt")
 
     fun readList(resource: String) : Set<String>? {
         return File("lib/domains/$resource").takeIf { it.exists() }?.bufferedReader()?.lineSequence()?.toHashSet()
     }
+
+    fun readReversedSet(resource: String) : Set<String>? {
+        return File("lib/domains/$resource").takeIf { it.exists() }?.bufferedReader()?.useLines { lines ->
+            lines.map { it.split('.').reversed().joinToString(".") }.toHashSet()
+        }
+    }
+}
+
+private fun checkReversed(set: Set<String>, parts: List<String>): Boolean {
+    val sb = StringBuilder()
+    for (part in parts) {
+        if (sb.isNotEmpty()) {
+            sb.append('.')
+        }
+        sb.append(part)
+        if (set.contains(sb.toString())) return true
+    }
+    return false
 }
 
 private fun findSchoolNames(parts: List<String>): List<String> {
